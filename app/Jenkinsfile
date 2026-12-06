@@ -1,0 +1,90 @@
+pipeline {
+  agent { label 'linux' }
+  triggers { githubPush() }
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+  }
+  environment {
+    FRONTEND_IMAGE = 'fuchka-express-frontend'
+    BACKEND_IMAGE = 'fuchka-express-backend'
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        script { env.IMAGE_TAG = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim() }
+        sh '''
+          test -n "$DOCKERHUB_NAMESPACE" && test -n "$SHOP_HOST" && test -n "$SHOP_USER"
+          case "$DOCKERHUB_NAMESPACE" in (*[!a-z0-9_.-]*|'') echo 'Docker Hub namespace must use lowercase letters, digits, dot, underscore, or hyphen.' >&2; exit 2 ;; esac
+        '''
+      }
+    }
+    stage('Test') {
+      steps { dir('app/backend') { sh 'npm ci && npm test' } }
+    }
+    stage('Docker build') {
+      steps {
+        sh '''
+          docker build -f app/frontend/Dockerfile -t "$DOCKERHUB_NAMESPACE/$FRONTEND_IMAGE:$IMAGE_TAG" app
+          docker build -f app/backend/Dockerfile -t "$DOCKERHUB_NAMESPACE/$BACKEND_IMAGE:$IMAGE_TAG" app/backend
+        '''
+      }
+    }
+    stage('Push to Docker Hub') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASSWORD')]) {
+          sh '''
+            set +x
+            printf '%s' "$DOCKER_PASSWORD" | docker login --username "$DOCKER_USER" --password-stdin
+            docker push "$DOCKERHUB_NAMESPACE/$FRONTEND_IMAGE:$IMAGE_TAG"
+            docker push "$DOCKERHUB_NAMESPACE/$BACKEND_IMAGE:$IMAGE_TAG"
+            docker logout
+          '''
+        }
+      }
+    }
+    stage('Deploy over SSH') {
+      steps {
+        sshagent(credentials: ['shop-ssh-key']) {
+          withCredentials([string(credentialsId: 'db-password', variable: 'DB_PASSWORD')]) {
+            sh '''
+              set +x
+              test "${#DB_PASSWORD}" -ge 32
+              case "$DB_PASSWORD" in (*[!a-zA-Z0-9_-]*|'') echo 'Use a 32+ character URL-safe database password in Jenkins Credentials.' >&2; exit 2 ;; esac
+              ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" \
+                'mkdir -p /opt/fuchka-express && chmod 700 /opt/fuchka-express'
+              printf 'POSTGRES_PASSWORD=%s\\n' "$DB_PASSWORD" | \
+                ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" \
+                'umask 077; cat > /opt/fuchka-express/.env.tmp && mv /opt/fuchka-express/.env.tmp /opt/fuchka-express/.env'
+              scp -q -o BatchMode=yes app/docker-compose.yml \
+                "$SHOP_USER@$SHOP_HOST:/opt/fuchka-express/docker-compose.yml"
+              ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" \
+                'chmod 600 /opt/fuchka-express/.env'
+              ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" \
+                'mkdir -p /opt/fuchka-express/scripts'
+              scp -q -o BatchMode=yes scripts/linux/deploy-remote.sh \
+                "$SHOP_USER@$SHOP_HOST:/opt/fuchka-express/scripts/deploy-remote.sh"
+              scp -q -o BatchMode=yes scripts/linux/finalize-deploy.sh \
+                "$SHOP_USER@$SHOP_HOST:/opt/fuchka-express/scripts/finalize-deploy.sh"
+              ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" \
+                "bash /opt/fuchka-express/scripts/deploy-remote.sh '$IMAGE_TAG' '$DOCKERHUB_NAMESPACE'"
+            '''
+          }
+        }
+      }
+    }
+    stage('Health check') {
+      steps {
+        sshagent(credentials: ['shop-ssh-key']) {
+          sh 'ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" "bash /opt/fuchka-express/scripts/finalize-deploy.sh \'$DOCKERHUB_NAMESPACE\'"'
+        }
+      }
+    }
+  }
+  post {
+    always { sh 'docker logout >/dev/null 2>&1 || true' }
+    success { echo "Deployed image tag ${IMAGE_TAG} to shop." }
+    failure { echo 'Deployment failed. Check the stage log; the shop deployment script rolls back on a failed health check.' }
+  }
+}

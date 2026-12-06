@@ -1,0 +1,32 @@
+pipeline {
+  agent none
+  parameters {
+    choice(name: 'TARGET', choices: ['linux', 'windows', 'both'], description: 'Which kitchen should run?')
+  }
+  options { timestamps() }
+  stages {
+    stage('Kitchens') {
+      parallel {
+        stage('Linux kitchen') {
+          when { expression { params.TARGET in ['linux', 'both'] } }
+          agent { label 'linux' }
+          steps {
+            checkout scm
+            sh 'bash scripts/linux/kitchen.sh'
+          }
+          post { failure { echo 'Linux kitchen failed: check /tmp cleanup permissions and app-log rotation.' } }
+        }
+        stage('Windows kitchen') {
+          when { expression { params.TARGET in ['windows', 'both'] } }
+          agent { label 'windows' }
+          steps {
+            checkout scm
+            powershell '.\\scripts\\windows\\kitchen.ps1'
+          }
+          post { failure { echo 'Windows kitchen failed: check the agent PowerShell session, volume query, and temp cleanup.' } }
+        }
+      }
+    }
+  }
+  post { failure { echo "Kitchen run failed for TARGET=${params.TARGET}; inspect the failed branch above." } }
+}

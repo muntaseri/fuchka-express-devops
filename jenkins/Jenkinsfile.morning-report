@@ -1,0 +1,52 @@
+pipeline {
+  agent { label 'linux' }
+  triggers { cron('H 8 * * *') }
+  options { timestamps() }
+  environment {
+    REPORT_DIR = 'report'
+  }
+  stages {
+    stage('Collect from shop') {
+      steps {
+        sshagent(credentials: ['shop-ssh-key']) {
+          sh '''
+            set -eu
+            test -n "$SHOP_HOST" && test -n "$SHOP_USER"
+            mkdir -p "$REPORT_DIR"
+            ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" 'python3 -' \
+              < scripts/linux/morning-report.py > "$REPORT_DIR/raw.json"
+          '''
+        }
+      }
+    }
+    stage('Build HTML report card') {
+      steps {
+        script {
+          int status = sh(returnStatus: true, script: 'python3 jenkins/render_morning_report.py report/raw.json report/index.html')
+          if (status == 2) {
+            currentBuild.result = 'UNSTABLE'
+            echo 'One or more morning-report metrics received grade F.'
+          } else if (status != 0) {
+            error("Report generation failed with exit code ${status}.")
+          }
+        }
+      }
+    }
+    stage('Publish and archive') {
+      steps {
+        publishHTML(target: [
+          allowMissing: false,
+          alwaysLinkToLastBuild: true,
+          keepAll: true,
+          reportDir: 'report',
+          reportFiles: 'index.html',
+          reportName: 'Morning Report'
+        ])
+        archiveArtifacts artifacts: 'report/**', fingerprint: true
+      }
+    }
+  }
+  post {
+    failure { echo 'Morning Report failed; inspect collection errors and the shop SSH connection.' }
+  }
+}

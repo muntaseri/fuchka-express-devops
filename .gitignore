@@ -1,1 +1,9 @@
 *.code-workspace
+**/.env
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/tfplan
+node_modules/
+__pycache__/
+*.py[cod]

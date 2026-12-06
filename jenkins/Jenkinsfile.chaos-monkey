@@ -1,0 +1,48 @@
+pipeline {
+  agent { label 'linux' }
+  options {
+    timestamps()
+    timeout(time: 20, unit: 'MINUTES')
+    disableConcurrentBuilds()
+  }
+  parameters {
+    string(name: 'CONFIRM_CHAOS', defaultValue: '', description: 'Type I_OWN_THIS_LAB to enable one bounded exercise')
+  }
+  stages {
+    stage('Guard') {
+      steps {
+        sh 'whoami && hostname && date'
+        script {
+          if (params.CONFIRM_CHAOS != 'I_OWN_THIS_LAB') {
+            error('Chaos exercise refused: CONFIRM_CHAOS must equal I_OWN_THIS_LAB.')
+          }
+          if (!env.SHOP_HOST?.trim() || !env.SHOP_USER?.trim()) {
+            error('Set SHOP_HOST and SHOP_USER to the authorized lab shop host.')
+          }
+        }
+      }
+    }
+    stage('Manual approval') {
+      steps { input message: 'Approve one bounded chaos exercise on the configured shop host?', ok: 'Run lab exercise' }
+    }
+    stage('Run one random exercise') {
+      steps {
+        script {
+          env.CHAOS_ACTION = sh(returnStdout: true, script: 'shuf -e backend cpu disk -n 1').trim()
+          echo "Selected bounded exercise: ${env.CHAOS_ACTION}"
+        }
+        sshagent(credentials: ['shop-ssh-key']) {
+          sh '''
+            set -eu
+            ssh -o BatchMode=yes "$SHOP_USER@$SHOP_HOST" \
+              "bash -s -- '$CHAOS_ACTION'" < scripts/linux/chaos-exercise.sh
+          '''
+        }
+      }
+    }
+  }
+  post {
+    failure { echo "Chaos exercise failed or was refused (selected action: ${env.CHAOS_ACTION ?: 'none'}). Check the shop and Zabbix before retrying." }
+    success { echo "Exercise ${env.CHAOS_ACTION} completed; verify the Zabbix problem and recovery timeline." }
+  }
+}

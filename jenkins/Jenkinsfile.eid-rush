@@ -1,0 +1,82 @@
+pipeline {
+  agent { label 'linux' }
+  options { timestamps() }
+  parameters {
+    string(name: 'AWS_REGION', defaultValue: 'us-east-1', description: 'AWS deployment region')
+    string(name: 'STATE_BUCKET', defaultValue: '', description: 'Pre-created, versioned S3 bucket for Terraform state')
+    string(name: 'ZABBIX_SERVER', defaultValue: '', description: 'Reachable Zabbix server address for active checks')
+    string(name: 'ADMIN_CIDR', defaultValue: '', description: 'Optional operator IPv4 CIDR for SSH, e.g. 203.0.113.4/32')
+    string(name: 'OWNER', defaultValue: 'muntaseri', description: 'GitHub username for the Owner tag')
+  }
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Format check') {
+      steps { sh 'terraform -chdir=terraform fmt -check -recursive' }
+    }
+    stage('Validate') {
+      steps {
+        script {
+          withCredentials([usernamePassword(credentialsId: 'aws-credentials', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+            withEnv([
+              "AWS_REGION=${params.AWS_REGION}",
+              "AWS_DEFAULT_REGION=${params.AWS_REGION}",
+              "TF_VAR_aws_region=${params.AWS_REGION}",
+              "TF_VAR_owner=${params.OWNER}",
+              "TF_VAR_zabbix_server=${params.ZABBIX_SERVER}",
+              "TF_VAR_admin_cidr=${params.ADMIN_CIDR}",
+              "TF_IN_AUTOMATION=true"
+            ]) {
+              sh '''
+                set -eu
+                test -n "$STATE_BUCKET" && test -n "$TF_VAR_zabbix_server"
+                terraform -chdir=terraform init -input=false \
+                  -backend-config="bucket=$STATE_BUCKET" \
+                  -backend-config="region=$AWS_REGION"
+                terraform -chdir=terraform validate
+              '''
+            }
+          }
+        }
+      }
+    }
+    stage('Plan') {
+      steps {
+        script {
+          withCredentials([usernamePassword(credentialsId: 'aws-credentials', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+            withEnv([
+              "AWS_REGION=${params.AWS_REGION}",
+              "AWS_DEFAULT_REGION=${params.AWS_REGION}",
+              "TF_VAR_aws_region=${params.AWS_REGION}",
+              "TF_VAR_owner=${params.OWNER}",
+              "TF_VAR_zabbix_server=${params.ZABBIX_SERVER}",
+              "TF_VAR_admin_cidr=${params.ADMIN_CIDR}",
+              "TF_IN_AUTOMATION=true"
+            ]) {
+              sh 'terraform -chdir=terraform plan -input=false -out=tfplan'
+            }
+          }
+        }
+      }
+    }
+    stage('Approval') {
+      steps {
+        timeout(time: 30, unit: 'MINUTES') {
+          input message: 'Boss, approve the Eid server?', ok: 'Approve'
+        }
+      }
+    }
+    stage('Apply') {
+      steps {
+        script {
+          withCredentials([usernamePassword(credentialsId: 'aws-credentials', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+            withEnv(["AWS_REGION=${params.AWS_REGION}", "AWS_DEFAULT_REGION=${params.AWS_REGION}", "TF_IN_AUTOMATION=true"]) {
+              sh 'terraform -chdir=terraform apply -input=false tfplan'
+              sh 'terraform -chdir=terraform output'
+            }
+          }
+        }
+      }
+    }
+  }
+  post { failure { echo 'Eid Rush failed; inspect the Terraform plan and AWS identity before retrying.' } }
+}
