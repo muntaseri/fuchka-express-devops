@@ -130,7 +130,7 @@ Capture genuine screenshots from your environment; no sample or fabricated evide
 | S2 Morning Report HTML grade card | ![S2 Morning Report](screenshots/S2-report-card.jpg) |
 | S3 `TARGET=both` parallel kitchen run | ![S3 Two kitchens](screenshots/S3-two-kitchens.jpg) |
 | S4 Green deploy and personalized app in browser | ![S4 Shop open](screenshots/S4-shop-open.jpg) |
-| S5 Broken test commit, failed health check, automatic rollback | ![S5 Rollback](screenshots/S5-rollback.png) |
+| S5 Broken test commit, failed health check, automatic rollback | ![S5 Rollback](screenshots/S5-rollback.jpg) |
 | S6 Eid Rush approval, apply, and EC2 | ![S6 Eid Rush](screenshots/S6-eid-rush.png) |
 | S7 Eid-over destroy success | ![S7 Eid over](screenshots/S7-eid-over.png) |
 | S8 Zabbix War Room dashboard | ![S8 War Room](screenshots/S8-war-room.png) |
