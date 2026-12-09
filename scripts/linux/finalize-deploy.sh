@@ -2,7 +2,7 @@
 set -euo pipefail
 
 namespace=${1:?usage: finalize-deploy.sh DOCKERHUB_NAMESPACE}
-deploy_dir=/opt/fuchka-express
+deploy_dir=/home/ubuntu/fuchka-express
 tag_file="$deploy_dir/.last-good-tag"
 pending_file="$deploy_dir/.pending-good-tag"
 

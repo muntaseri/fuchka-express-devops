@@ -3,7 +3,7 @@ set -euo pipefail
 
 candidate_tag=${1:?usage: deploy-remote.sh IMAGE_TAG DOCKERHUB_NAMESPACE}
 namespace=${2:?usage: deploy-remote.sh IMAGE_TAG DOCKERHUB_NAMESPACE}
-deploy_dir=/opt/fuchka-express
+deploy_dir=/home/ubuntu/fuchka-express
 tag_file="$deploy_dir/.last-good-tag"
 
 [[ "$candidate_tag" =~ ^[[:alnum:]][[:alnum:]._-]{0,63}$ ]] || {

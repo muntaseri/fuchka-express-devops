@@ -2,7 +2,7 @@
 set -euo pipefail
 
 action=${1:?usage: chaos-exercise.sh backend|cpu|disk}
-compose_dir=/opt/fuchka-express
+compose_dir=/home/ubuntu/fuchka-express
 fill_file=/var/tmp/fuchka-chaos.fill
 cleanup() {
   case "$action" in
