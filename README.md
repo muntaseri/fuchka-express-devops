@@ -128,7 +128,7 @@ Capture genuine screenshots from your environment; no sample or fabricated evide
 |---|---|
 | S1 Jenkins dashboard, System Message, agent entries | ![S1 Jenkins dashboard](screenshots/S1-butler-1.jpg) |
 | S2 Morning Report HTML grade card | ![S2 Morning Report](screenshots/S2-report-card.jpg) |
-| S3 `TARGET=both` parallel kitchen run | ![S3 Two kitchens](screenshots/S3-two-kitchens.png) |
+| S3 `TARGET=both` parallel kitchen run | ![S3 Two kitchens](screenshots/S3-two-kitchens.jpg) |
 | S4 Green deploy and personalized app in browser | ![S4 Shop open](screenshots/S4-shop-open.png) |
 | S5 Broken test commit, failed health check, automatic rollback | ![S5 Rollback](screenshots/S5-rollback.png) |
 | S6 Eid Rush approval, apply, and EC2 | ![S6 Eid Rush](screenshots/S6-eid-rush.png) |
