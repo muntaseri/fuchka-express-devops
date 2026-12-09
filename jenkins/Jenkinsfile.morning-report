@@ -8,7 +8,7 @@ pipeline {
   stages {
     stage('Collect from shop') {
       steps {
-        sshagent(credentials: ['shop-ssh-key']) {
+        sshagent(credentials: ['aws-private-key']) {
           sh '''
             set -eu
             test -n "$SHOP_HOST" && test -n "$SHOP_USER"
