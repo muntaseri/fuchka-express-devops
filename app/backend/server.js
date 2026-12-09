@@ -8,6 +8,11 @@ function createApp(pool) {
   app.use(express.json());
 
   app.get('/health', async (_request, response) => {
+    if (process.env.FUCHKA_DEMO_FAIL_HEALTH === '1') {
+      response.status(503).json({ status: 'error', database: 'unavailable' });
+      return;
+    }
+
     try {
       await pool.query('SELECT 1');
       response.status(200).json({ status: 'ok', database: 'ok' });

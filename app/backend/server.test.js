@@ -30,3 +30,26 @@ test('health endpoint returns 503 when database is unavailable', async () => {
     assert.deepEqual(await response.json(), { status: 'error', database: 'unavailable' });
   });
 });
+
+test('health endpoint can be forced unhealthy for the rollback demo', async () => {
+  const previous = process.env.FUCHKA_DEMO_FAIL_HEALTH;
+  process.env.FUCHKA_DEMO_FAIL_HEALTH = '1';
+  let queries = 0;
+  try {
+    await withServer({ query: async () => {
+      queries += 1;
+      return { rows: [{ '?column?': 1 }] };
+    } }, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/health`);
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { status: 'error', database: 'unavailable' });
+    });
+    assert.equal(queries, 0);
+  } finally {
+    if (previous === undefined) {
+      delete process.env.FUCHKA_DEMO_FAIL_HEALTH;
+    } else {
+      process.env.FUCHKA_DEMO_FAIL_HEALTH = previous;
+    }
+  }
+});
