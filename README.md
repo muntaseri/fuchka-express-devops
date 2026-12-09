@@ -66,7 +66,9 @@ Create Pipeline jobs from SCM for:
 4. Set **Script Path** to `jenkins/Jenkinsfile.morning-report`, then select **Save**.
 5. Open the job and select **Build Now** to run it. The Jenkinsfile schedules the job daily with `H 8 * * *`; no additional build trigger is needed.
 
-The job requires a Linux agent labeled `linux`, the `shop-ssh-key` SSH credential, and `SHOP_HOST` and `SHOP_USER` configured in Jenkins. The Linux agent needs Git, Python 3, and SSH access to shop; configure `known_hosts` and keep host-key checking enabled.
+Before building, configure `SHOP_HOST` and `SHOP_USER` in Jenkins: open **Manage Jenkins → System → Global Properties**, enable **Environment variables**, and add both names. Set `SHOP_HOST` to the shop server's private IP address or DNS name reachable from the Linux agent (no `http://` or `ssh://` prefix), and `SHOP_USER` to the Linux account the agent should use for SSH.
+
+The job also requires a Linux agent labeled `linux` with Git and Python 3, the `shop-ssh-key` credential for that account, and SSH access to shop. Configure the shop host key in the agent's `known_hosts` and keep host-key checking enabled.
 
 For app deployments, configure the job SCM to this repository. The Jenkinsfile checks out the same commit that triggered the webhook. The deployment keeps the previously healthy tag on the shop and switches back to it if the new version fails its health check. Set Docker Hub namespace and image names consistently.
 
