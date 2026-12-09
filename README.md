@@ -58,6 +58,16 @@ Create Pipeline jobs from SCM for:
 | Eid over | `jenkins/Jenkinsfile.eid-over` | Set Terraform parameters; destroy requires `CONFIRM=destroy` |
 | Chaos monkey | `jenkins/Jenkinsfile.chaos-monkey` | Manual only; requires `CONFIRM_CHAOS=I_OWN_THIS_LAB` and an interactive approval |
 
+#### Create the Morning report job
+
+1. In Jenkins, select **New Item**, enter `Morning report`, choose **Pipeline**, and select **OK**.
+2. In the job configuration, under **Pipeline**, set **Definition** to **Pipeline script from SCM** and **SCM** to **Git**.
+3. Enter this repository's URL, choose its default branch (for example, `*/main`), and add repository credentials if it is private.
+4. Set **Script Path** to `jenkins/Jenkinsfile.morning-report`, then select **Save**.
+5. Open the job and select **Build Now** to run it. The Jenkinsfile schedules the job daily with `H 8 * * *`; no additional build trigger is needed.
+
+The job requires a Linux agent labeled `linux`, the `shop-ssh-key` SSH credential, and `SHOP_HOST` and `SHOP_USER` configured in Jenkins. The Linux agent needs Git, Python 3, and SSH access to shop; configure `known_hosts` and keep host-key checking enabled.
+
 For app deployments, configure the job SCM to this repository. The Jenkinsfile checks out the same commit that triggered the webhook. The deployment keeps the previously healthy tag on the shop and switches back to it if the new version fails its health check. Set Docker Hub namespace and image names consistently.
 
 ## Mission runbook
