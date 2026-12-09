@@ -1,0 +1,149 @@
+# 1. Update packages and install Java 17
+sudo apt update
+sudo apt install -y fontconfig openjdk-17-jre
+
+# 2. Add the Jenkins repository key and repo
+sudo wget -O /usr/share/keyrings/jenkins-keyring.asc \
+  https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key
+echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc]" \
+  https://pkg.jenkins.io/debian-stable binary/ | sudo tee \
+  /etc/apt/sources.list.d/jenkins.list > /dev/null
+
+# 3. Install Jenkins
+sudo apt update
+sudo apt install -y jenkins
+
+# 4. Start and enable the systemd service
+sudo systemctl enable --now jenkins
+sudo systemctl status jenkins
+
+
+
+
+
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+
+c30ce6c9f6e04ee6bc5ddb90ab259613
+
+
+
+
+
+
+Open http://<LINUX-EC2-PUBLIC-IP>:8080 in your browser to verify it loads.
+
+
+
+
+
+
+
+
+Administrator
+wlJ.ZubU%jgyUgg6AwVF!=Kd)qyAy))c
+
+
+Phase 3: Install Jenkins on Windows (MSI Installer)
+1. Connect via RDP to your Windows EC2 instance (retrieve the Administrator password in the AWS Console using your .pem key).
+2. Install Java 17 (JDK/JRE):
+• Download the .msi installer for Eclipse Temurin 17 (OpenJDK 17) or Amazon Corretto 17 for Windows x64 and run it.
+3. Download & Run Jenkins MSI:
+• Go to jenkins.io/download and download the Windows .msi package.
+• Run the installer:
+• Keep default port 8080.
+• Choose Run service as LocalSystem (or a local user with "Log on as a service" rights).
+• Point it to your installed Java 17 directory.
+4. Allow Port 8080 in Windows Firewall (if not automatically added by the MSI):
+• Open PowerShell as Administrator and run:
+
+New-NetFirewallRule -DisplayName "Jenkins 8080" -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow
+
+0124debc91c84817a7429df86f15d670
+
+
+
+5. Open in Web Console:
+• Retrieve the initial password from C:\ProgramData\Jenkins\.jenkins\secrets\initialAdminPassword.
+• Open http://<WINDOWS-EC2-PUBLIC-IP>:8080 in your browser.
+
+
+
+
+Phase 4: Configure Admin User & System Message
+Perform these steps on both Jenkins web consoles (or primarily on your main Linux Controller, and mirror on Windows if required by your lab):
+1. Unlock Jenkins: Paste the initialAdminPassword and click Continue.
+2. Install Plugins: Select Install suggested plugins.
+3. Create First Admin User:
+• Username: <github-username>-admin (replace <github-username> with your actual GitHub username, e.g., johndoe-admin)
+• Password / Full Name / Email: Fill in your details and click Save and Continue.
+4. Set the System Message:
+• Go to Manage Jenkins $\rightarrow$ System.
+• Locate the System Message text box.
+• Enter:
+
+Fuchka Express CI: run by <your name>
+
+(Replace <your name> with your actual name.)
+• Click Save.
+
+
+
+
+
+Phase 5: Add the Two Agents (on your Linux Controller)
+Before adding agents, enable the fixed inbound agent port so Windows can connect:
+1. Go to Manage Jenkins $\rightarrow$ Security.
+2. Under Agents, set TCP port for inbound agents to Fixed $\rightarrow$ 50000.
+3. Click Save.
+Agent 1: shop (Linux, over SSH, label linux)
+1. Prepare the shop Linux EC2 instance:
+SSH into the shop instance and install Java 17 (Jenkins agents require Java):
+
+
+# On Ubuntu:
+sudo apt update && sudo apt install -y openjdk-17-jre
+# On Amazon Linux:
+sudo yum install -y java-17-amazon-corretto-headless
+
+
+
+sudo mkdir -p /var/lib/jenkins-agent
+sudo chown -R $USER:$USER /var/lib/jenkins-agent
+
+
+
+Add SSH Credentials in Jenkins:
+• Go to Manage Jenkins $\rightarrow$ Credentials $\rightarrow$ System $\rightarrow$ Global credentials $\rightarrow$ + Add Credentials.
+• Kind: SSH Username with private key
+• ID: shop-ssh-key
+• Username: ubuntu (or ec2-user depending on your AMI)
+• Private Key: Select Enter directly, click Add, and paste the contents of your AWS .pem key file.
+• Click Create.
+3. Create the shop Node:
+• Go to Manage Jenkins $\rightarrow$ Nodes $\rightarrow$ + New Node.
+• Node name: shop
+• Select Permanent Agent $\rightarrow$ Create.
+• Remote root directory: /var/lib/jenkins-agent
+• Labels: linux
+• Usage: Use this node as much as possible
+• Launch method: Launch agents via SSH
+• Host: <PRIVATE-OR-PUBLIC-IP-OF-SHOP-EC2>
+• Credentials: Select ubuntu (shop-ssh-key)
+• Host Key Verification Strategy: Non verifying Verification Strategy
+• Click Save. The agent will connect automatically via SSH.
+Agent 2: accounts-pc (Windows, Inbound Agent, label windows)
+1. Create the accounts-pc Node in Jenkins:
+• Go to Manage Jenkins $\rightarrow$ Nodes $\rightarrow$ + New Node.
+• Node name: accounts-pc
+• Select Permanent Agent $\rightarrow$ Create.
+• Remote root directory: C:\jenkins-agent
+• Labels: windows
+• Usage: Use this node as much as possible
+• Launch method: Launch agent by connecting it to the controller
+• Click Save.
+2. Connect from the Windows EC2 Instance:
+• Click on accounts-pc in the Nodes list in your Jenkins UI. You will see the exact command and a link to download agent.jar.
+• On your Windows EC2 instance, open PowerShell and create the working directory:
+
+
+

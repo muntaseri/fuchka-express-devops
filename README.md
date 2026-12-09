@@ -10,7 +10,7 @@ An end-to-end Jenkins, Docker, Terraform, and Zabbix operations lab for a small 
 flowchart LR
   G[GitHub push / webhook] --> J[Jenkins controller]
   J --> L[shop Linux agent]
-  J --> W[accounts-pc Windows inbound agent]
+  J --> W[account-pc Windows inbound agent]
   J -->|build and push| D[Docker Hub]
   D -->|SSH: compose pull / up| S[shop host]
   U[Browser] --> F[Frontend: Nginx]
@@ -40,7 +40,7 @@ screenshots/                 Evidence captured from your own running services
 
 1. Use a Linux host for Jenkins/shop and a Windows host for the inbound agent. Install Java supported by your chosen Jenkins LTS, Docker Engine + Compose on shop, and PowerShell on Windows.
 2. Install Jenkins LTS from the official [Linux package instructions](https://www.jenkins.io/doc/book/installing/linux/) (`apt`/`dnf`) and enable the `jenkins` systemd service. On Windows, use the official [Windows MSI instructions](https://www.jenkins.io/doc/book/installing/windows/) and keep the agent running as a service. Complete the initial unlock and install Pipeline, Git, SSH Agent, Credentials Binding, HTML Publisher, and GitHub plugins.
-3. Configure nodes named `shop` (Linux, SSH launch, label `linux`) and `accounts-pc` (Windows, inbound launch, label `windows`). Make sure each node has the tools used by its pipelines: Git, Bash/Python, Docker/Compose, Node.js 22, and curl on the Linux executor; Git and PowerShell on Windows. Set the Jenkins **System Message** to `Fuchka Express CI: run by Montaser`.
+3. Configure nodes named `shop` (Linux, SSH launch, label `linux`) and `account-pc` (Windows, inbound launch, label `windows`). Make sure each node has the tools used by its pipelines: Git, Bash/Python, Docker/Compose, Node.js 22, and curl on the Linux executor; Git and PowerShell on Windows. Set the Jenkins **System Message** to `Fuchka Express CI: run by "Montaser Islam"`.
 4. Create Jenkins credentials (IDs used below): `dockerhub-creds` (username/password), `shop-ssh-key` (SSH private key), `db-password` (secret text), and `aws-credentials` (AWS access key ID/secret key). Configure SSH `known_hosts` for the shop on the Jenkins agent; keep host-key checking enabled.
 5. On shop, create `/opt/fuchka-express`, install Docker/Compose and `curl`, and grant only the deployment account the required Compose permissions. Set up a DNS name or private IP reachable by Jenkins. Do not expose Jenkins, PostgreSQL, or Zabbix to the public internet.
 6. Set `SHOP_HOST`, `SHOP_USER`, and `DOCKERHUB_NAMESPACE` as Jenkins global environment properties for the relevant jobs. Use public Docker Hub repositories for the two app images, or separately configure an appropriately scoped pull-only credential on shop. Store a random password of at least 32 URL-safe characters in `db-password`. On shop, allow the deploy user to read/write the deployment directory.
@@ -114,7 +114,7 @@ Capture genuine screenshots from your environment; no sample or fabricated evide
 
 | Evidence | Screenshot |
 |---|---|
-| S1 Jenkins dashboard, System Message, both agents online | ![S1 Jenkins dashboard](screenshots/S1-butler.png) |
+| S1 Jenkins dashboard, System Message, agent entries | ![S1 Jenkins dashboard](screenshots/S1-butler-1.jpg) |
 | S2 Morning Report HTML grade card | ![S2 Morning Report](screenshots/S2-report-card.png) |
 | S3 `TARGET=both` parallel kitchen run | ![S3 Two kitchens](screenshots/S3-two-kitchens.png) |
 | S4 Green deploy and personalized app in browser | ![S4 Shop open](screenshots/S4-shop-open.png) |
