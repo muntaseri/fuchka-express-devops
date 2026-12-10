@@ -43,7 +43,7 @@ services:
       ZBX_SERVER_HOST: zabbix-server
       PHP_TZ: ${PHP_TZ:-UTC}
     ports:
-      - "${ZABBIX_HTTP_PORT:-8080}:8080"
+      - "${ZABBIX_HTTP_PORT:-8088}:8080"
     depends_on:
       database:
         condition: service_healthy

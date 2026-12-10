@@ -96,7 +96,7 @@ The user_data installs Zabbix Agent 2 and configures active checks with host met
 
 ### Night Watchman (Zabbix)
 
-Start the provided Compose stack with a private `.env` file and change every sample password. The official Zabbix web UI listens on port 8080 by default; restrict it to a trusted network. Add the shop, Jenkins, Windows agent, and EC2 hosts using their agent interfaces. Link the Linux/Windows OS templates and create the app HTTP health check against `http://<shop-host>:8080/health`. Add triggers for CPU >80% for five minutes, filesystem use >85%, app/backend unavailable, and Jenkins unavailable. Configure Telegram media type/action with bot token and chat ID in the Zabbix UI, never in Git. Build a dashboard containing hosts, CPU/memory/filesystem graphs, and the current problem list.
+Start the provided Compose stack with a private `.env` file and change every sample password. The Zabbix web UI is published on host port 8088 by default; restrict it to a trusted network. Add the shop, Jenkins, Windows agent, and EC2 hosts using their agent interfaces. Link the Linux/Windows OS templates and create the app HTTP health check against `http://<shop-host>:8080/health`. Add triggers for CPU >80% for five minutes, filesystem use >85%, app/backend unavailable, and Jenkins unavailable. Configure Telegram media type/action with bot token and chat ID in the Zabbix UI, never in Git. Build a dashboard containing hosts, CPU/memory/filesystem graphs, and the current problem list.
 
 ### Chaos Night controls and incident notes
 
