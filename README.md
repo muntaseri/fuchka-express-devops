@@ -132,7 +132,7 @@ Capture genuine screenshots from your environment; no sample or fabricated evide
 | S4 Green deploy and personalized app in browser | ![S4 Shop open](screenshots/S4-shop-open.jpg) |
 | S5 Broken test commit, failed health check, automatic rollback | ![S5 Rollback](screenshots/S5-rollback.jpg) |
 | S6 Eid Rush approval, apply, and EC2 | ![S6 Eid Rush](screenshots/S6-eid-rush.jpg) |
-| S7 Eid-over destroy success | ![S7 Eid over](screenshots/S7-eid-over.png) |
+| S7 Eid-over destroy success | ![S7 Eid over](screenshots/S7-eid-over.jpg) |
 | S8 Zabbix War Room dashboard | ![S8 War Room](screenshots/S8-war-room.png) |
 | S9 Alert and Resolved message | ![S9 Telegram alert](screenshots/S9-telegram.png) |
 | S10 Chaos pipeline output and Zabbix problem timeline | ![S10 Chaos Night](screenshots/S10-chaos.png) |
